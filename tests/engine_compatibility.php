@@ -41,6 +41,23 @@ if ($received !== $payload) {
     throw new RuntimeException('The configured event listener did not receive its payload.');
 }
 
+$prefixEvent = 'triangle.events.off.prefix';
+$prefixCalls = 0;
+$prefixListenerId = Events::on($prefixEvent . '*', static function () use (&$prefixCalls): void {
+    ++$prefixCalls;
+});
+$listedListeners = Events::list();
+if (($listedListeners[$prefixListenerId][0] ?? null) !== $prefixEvent . '*') {
+    throw new RuntimeException('Prefix listeners must be listed with their registration pattern.');
+}
+if (Events::off($listedListeners[$prefixListenerId][0], $prefixListenerId) !== 1) {
+    throw new RuntimeException('A prefix listener must be removable using its listed pattern.');
+}
+Events::emit($prefixEvent . '.child', null);
+if ($prefixCalls !== 0 || isset(Events::list()[$prefixListenerId])) {
+    throw new RuntimeException('A removed prefix listener must not be emitted or remain listed.');
+}
+
 $failureEvent = 'triangle.events.listener.failure';
 Events::on($failureEvent, static function (): never {
     throw new RuntimeException('Expected listener failure.');

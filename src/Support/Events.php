@@ -90,6 +90,15 @@ class Events
      */
     public static function off(string $event_name, int $id): int
     {
+        if (str_ends_with($event_name, '*')) {
+            $prefix = substr($event_name, 0, -1);
+            if (isset(static::$prefixEventMap[$prefix][$id])) {
+                unset(static::$prefixEventMap[$prefix][$id]);
+                return 1;
+            }
+            return 0;
+        }
+
         if (isset(static::$eventMap[$event_name][$id])) {
             unset(static::$eventMap[$event_name][$id]);
             return 1;
